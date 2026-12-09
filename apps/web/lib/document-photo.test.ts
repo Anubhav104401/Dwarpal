@@ -4,8 +4,8 @@ import { fitWithin, MAX_DOCUMENT_SIDE, QUALITIES } from "./document-photo";
 
 describe("fitWithin", () => {
   it("scales a large photo down so its longer side fits, keeping its shape", () => {
-    expect(fitWithin(4000, 3000, MAX_DOCUMENT_SIDE)).toEqual({ width: 2000, height: 1500 });
-    expect(fitWithin(3000, 4000, MAX_DOCUMENT_SIDE)).toEqual({ width: 1500, height: 2000 });
+    expect(fitWithin(4000, 3000, MAX_DOCUMENT_SIDE)).toEqual({ width: 2400, height: 1800 });
+    expect(fitWithin(3000, 4000, MAX_DOCUMENT_SIDE)).toEqual({ width: 1800, height: 2400 });
   });
 
   it("never enlarges a small photo", () => {
@@ -13,7 +13,7 @@ describe("fitWithin", () => {
   });
 
   it("never draws a side of zero, however thin the picture", () => {
-    expect(fitWithin(10000, 1, MAX_DOCUMENT_SIDE)).toEqual({ width: 2000, height: 1 });
+    expect(fitWithin(10000, 1, MAX_DOCUMENT_SIDE)).toEqual({ width: 2400, height: 1 });
   });
 });
 

@@ -1,7 +1,7 @@
 ---
-fingerprint: abe4828fb61f35c1
+fingerprint: 90adcec4702b3c1c
 ---
-Preparing the **document photo** in the browser (Phase 6, §5.6.3), before the verify page sends it to the API: scaled to at most 2000 pixels on its longer side, and re-encoded as a JPEG under the API's 1 MB limit. A phone's camera easily makes 4000-pixel photos of several megabytes; the MRZ needs far less.
+Preparing the **document photo** in the browser (Phase 6, §5.6.3), before the verify page sends it to the API: scaled to at most 2400 pixels on its longer side, and re-encoded as a JPEG under the API's 1 MB limit. A phone's camera easily makes 4000-pixel photos of several megabytes; the MRZ needs far less.
 
 Redrawing the picture also drops everything but its pixels — such as where and with which phone it was taken.
 
@@ -9,7 +9,7 @@ Redrawing the picture also drops everything but its pixels — such as where and
 The module's comment: the document photo is scaled down and re-encoded in the browser before it is sent — to fit the API's limit, and so that whatever else the file carried is left behind. A phone's photo file can hold where it was taken and on which camera (its *EXIF* data); a picture redrawn on a canvas holds only pixels.
 
 @@ 5-7
-The limits: the API's 1 MB for a document photo, and 2000 pixels on the longer side (the inference service accepts up to 2400).
+The limits: the API's 1 MB for a document photo, and 2400 pixels on the longer side — exactly what the inference service accepts. It was 2000 until December: those 400 lost pixels were the difference, for a dense Aadhaar QR code filling only part of a phone's photo, between little squares three pixels wide and squares too blurred to tell apart (§7.16).
 
 @@ 9-13
 **`fitWithin`** — the size to draw a picture at so its longer side fits: a scale of at most 1 (never enlarged), applied to both sides so the shape stays, rounded, and never below one pixel.

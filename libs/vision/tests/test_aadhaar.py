@@ -121,3 +121,16 @@ def test_the_code_is_read_from_a_blurred_and_tilted_photo_of_it() -> None:
     photo = cv2.warpPerspective(flat, turn, (width, height), borderValue=(200, 200, 200))
     photo = cv2.GaussianBlur(photo, (0, 0), 1.0)
     assert read_qr(np.asarray(photo, dtype=np.uint8)) == text
+
+
+def test_a_small_soft_code_in_a_phone_photo_is_read() -> None:
+    """A phone's photo of a whole card, made smaller by the browser: the code fills a third of the picture, three pixels
+    to each of its little squares, and the focus is soft. OpenCV's reader alone misses this one; ZXing reads it."""
+    text = pack(specimen())
+    code = decode_image(specimen_png(text, module=3), max_bytes=1 << 21, max_side=2400)
+    side = code.shape[0]
+    photo = np.full((1500, 2000, 3), 200, np.uint8)
+    top, left = (1500 - side) // 2, (2000 - side) // 2
+    photo[top : top + side, left : left + side] = code
+    photo = np.asarray(cv2.GaussianBlur(photo, (0, 0), 1.2), dtype=np.uint8)
+    assert read_qr(photo) == text

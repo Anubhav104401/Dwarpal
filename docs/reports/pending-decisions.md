@@ -4,6 +4,21 @@ Work that needs your answer — a download, a design choice, an account, or some
 
 **Started:** 26 Oct 2026, overnight run. **Phase 4 is complete** (commits `450bfba`, `7d730ee`, `95f3e91`).
 
+## 9 Dec — the Aadhaar check kept sending people back to the Aadhaar screen
+
+**What happened.** On the live site, a real Aadhaar QR photo (chosen or taken with the camera) was checked, and the
+page returned to "Confirm your age with Aadhaar" each time: the document check answered "retry". The most likely
+reason, measured with made-up codes in simulated phone photos: OpenCV's QR reader misses a dense code once each of
+its little squares is about 3 pixels wide, which is where a phone photo of a whole card lands after the verify page
+shrank it to 2,000 pixels. Book §7.16.
+
+**Done:** the reader now tries **ZXing** (`zxing-cpp` 3.2.0.post1, Apache-2.0; one new package, D52) before OpenCV,
+and the verify page sends document photos at 2,400 pixels, the inference service's own limit. A new test fails
+without the fix.
+
+**Only you can do these:** deploy it (Actions → deploy → Run workflow, approve), then try your Aadhaar again. If the
+page still comes back, the yellow note at its top names the reason: please send its words.
+
 ## 13 Nov — the demo shop refused every visitor; the trained model is off the server again
 
 **What happened.** With the trained age model on the server (12 Nov), the API refused every preset policy: the

@@ -1,5 +1,5 @@
 ---
-fingerprint: 87bd83396e7b798c
+fingerprint: 6b902c6b9a741942
 ---
 The tests of the Secure QR reader (Part 7). They never touch a real Aadhaar: every code is a **specimen** the module makes itself, with fictional fields, the public-domain astronaut portrait, and — in this file — a "signature" of plain filler bytes, because signatures are not this module's business.
 
@@ -68,3 +68,15 @@ Each is refused with the one stable code, `aadhaar_qr_unreadable`. `pytest.raise
 
 @@ 122-123
 Blur it a little, as an imperfectly focused lens does. The code is still read. (Stronger blur, or a code that fills less of the picture, is where reading fails: §7.3 has the measurements.)
+
+@@ 126-128
+**A code as a phone photographs a whole card** (added in December, §7.16). The docstring is the case: the code fills about a third of the picture's width, each little square is three pixels wide after the browser has shrunk the photo, and the focus is soft. This is the test that failed before ZXing was added — OpenCV's reader alone returns `None` here — so it guards the fix.
+
+@@ 129-131
+A specimen's number, drawn as a QR code with three pixels to a square (`module=3`), and decoded the way an upload is.
+
+@@ 132-134
+A light-grey "photo" 2,000 by 1,500 pixels, with the code pasted into its middle. `//` divides and drops the remainder, so the offsets are whole pixels; `photo[top : top + side, left : left + side] = code` copies the code's pixels into that square of the photo.
+
+@@ 135-136
+Blur it (a lens not quite focused, 1.2 pixels), and the code must still be read back, digit for digit.

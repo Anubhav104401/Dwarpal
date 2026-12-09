@@ -4,7 +4,7 @@
 
 /** The API's limit for a document photo, and the inference service's for its sides. */
 export const MAX_DOCUMENT_BYTES = 1024 * 1024;
-export const MAX_DOCUMENT_SIDE = 2000;
+export const MAX_DOCUMENT_SIDE = 2400;
 
 /** The size to draw a picture at so neither side exceeds `maxSide`, keeping its shape; never enlarged. */
 export function fitWithin(width: number, height: number, maxSide: number): { width: number; height: number } {

@@ -398,3 +398,40 @@ Eight files of 233 texts is almost 1,900 texts, and one broken one shows a visit
     - **Machine-drafted.** Every new translation was written by the AI that wrote this code, not by a native speaker. They are complete and checked for structure, but not for tone or exact meaning — which matters most in the privacy promises, the Aadhaar notice and the compliance map. Each language needs a native speaker's review before real visitors rely on it.
     - **Fourteen official languages are still missing**, among them Odia, Assamese and Urdu. Urdu also reads right to left, which the pages' layout would need to support first.
     - **The console stays in English**, as before: it is for businesses' developers, not the people being checked.
+
+## 7.16 "It sends me back to the Aadhaar screen" (9 Dec)
+
+The first real trial of §7.11 came back with a bug report: after choosing a photo of the Aadhaar's QR code (or taking one with the camera) and doing the selfie, the page thinks for a moment and then shows **"Confirm your age with Aadhaar"** again — over and over.
+
+### Reading the report like an engineer
+
+A report like this describes what the person *saw*, not what the system *did*. The first job is to turn one into the other. The verify page shows the Aadhaar screen again in exactly one case: the API answered the document check with **retry** (§7.7). The page then puts the reason, in plain words, in a yellow note at the top, and counts down the tries. So "it sends me back" means: *the rules said "try again", every time*. The question becomes **which rule**, and **why every time**.
+
+Rule by rule, in the order `decide_document` checks them (§7.7), the candidates were:
+
+1. **No code found in the picture** — the reader then looks for a passport's printed lines, finds none, and says "mrz_not_found";
+2. **A code found, but not read**, or not signed by UIDAI;
+3. **No face in the code's photo**, or the selfie's face not matching it (§7.9).
+
+Candidate 3 was measured first, because §7.9 had already warned about it: tiny, squeezed photos of a face, enlarged and given to the detector, at sizes from 48 × 60 to 160 × 200 pixels. The detector found the face in all of them except the most brutally squeezed (under 0.3 kB, smaller than a real code's). Candidate 2 was checked against everything a real code can hold that the specimens never did — for instance the two 32-byte hashes a real code carries after the photo when its owner registered an email and a mobile number: four hundred random tails were added, and the photo decoded every time. That left candidate 1 as the most likely: not proven without the real photo, but measurable.
+
+### The measurement that pointed at the reader
+
+§7.3's table was made with codes that filled most of a 2,000-pixel picture. A real person does something else: they photograph the **whole card** with a phone, so the code fills perhaps a third of the photo's width. And the verify page then shrinks the photo (to 2,000 pixels then; `document-photo.ts`), so a module that was 6 pixels wide in the phone's photo arrives 3 pixels wide. The same simulation as §7.3 — tilt, blur, noise, JPEG — was run again at those sizes, with one more reader beside OpenCV's: **ZXing**, the barcode library inside most phones' scanning apps.
+
+| Module width after the browser shrinks the photo | Slightly soft focus | Softer focus |
+| :-- | :-- | :-- |
+| 2 pixels | OpenCV ✗ · ZXing ✓ | both ✗ |
+| 3 pixels | both ✓ | **OpenCV ✗ · ZXing ✓** |
+| 4 pixels and more | both ✓ | both ✓ |
+
+The band where a normal phone photo lands is exactly where OpenCV's reader starts to fail and ZXing's does not. ZXing decides black from white region by region (a shadow across the card doesn't fool it) and follows a grid that bends a little, where OpenCV's reader uses one rule for the whole picture.
+
+### The fix, in three parts
+
+1. **ZXing first, OpenCV second.** `read_qr` now gives each view of the picture to ZXing (`zxing-cpp`, Apache-2.0, one small native library with no dependencies of its own) and only then to OpenCV's reader. §7.3 had named this library as the fallback "had OpenCV failed"; on real photos, it had.
+2. **No pixels thrown away.** The verify page now shrinks a document photo to 2,400 pixels, not 2,000 — exactly the largest the inference service accepts, which it always did. Twenty per cent more pixels per module, for nothing.
+3. **A test that fails without the fix.** A specimen code, three pixels to a module, filling a third of a 2,000-pixel photo, slightly blurred: OpenCV alone returns nothing; with ZXing it is read digit for digit. It now runs with every other test, so the fix can't quietly be undone.
+
+!!! honest "Honest limitation"
+    The measurements use **made-up codes** in **simulated** photos, because the project has no real Aadhaar to test with and must not collect one. They show the reader is now much less fussy; they can't prove that every real phone photo will be read. Nor does this touch §7.9's warning: a teenager's Aadhaar photo may be years old, and the face matcher may still say "not the same person". If that happens, the yellow note says so in plain words ("face_mismatch"), and the right response is to measure it, not to lower the pass mark.

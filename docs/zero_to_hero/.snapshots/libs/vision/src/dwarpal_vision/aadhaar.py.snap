@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
+import zxingcpp
 
 from dwarpal_vision.decode import Image
 
@@ -42,6 +43,7 @@ YEAR_FIRST = re.compile(r"(\d{4})[-/](\d{2})[-/](\d{2})")
 YEAR_ONLY = re.compile(r"\d{4}")
 # How big the picture is made before each try: a dense code that isn't read at one size is often read at another.
 SCALES = (1.0, 1.5, 2.0, 0.75)
+QR_ONLY = zxingcpp.BarcodeFormats(zxingcpp.BarcodeFormat.QRCode)  # ZXing looks for no other kind of code
 
 
 class SecureQrError(ValueError):
@@ -73,17 +75,34 @@ def _views(image: Image) -> Iterator[Image]:
     yield np.asarray(cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)[1], dtype=np.uint8)
 
 
+def _secure_qr_text(text: str) -> bool:
+    """Whether a QR code's text could be a Secure QR's: digits only, and more of them than a signature alone."""
+    return text.isascii() and text.isdigit() and len(text) > SIGNATURE_BYTES
+
+
+def _zxing(view: Image) -> str | None:
+    """ZXing's reader, which finds a dense code in a phone's photo far more often than OpenCV's: it follows a tilted
+    or slightly curved code, and judges black from white region by region, so a shadow across the card is no bar."""
+    try:
+        found = zxingcpp.read_barcodes(view, formats=QR_ONLY, try_rotate=True)
+    except (RuntimeError, ValueError):
+        return None
+    return next((code.text for code in found if _secure_qr_text(code.text)), None)
+
+
 def read_qr(image: Image) -> str | None:
     """The text of a QR code in the picture that could be a Secure QR (digits only, and many of them); None if there
-    is none. A Secure QR is among the densest codes there are — up to 177 little squares a side — so it must fill
-    most of the picture to be read."""
+    is none. A Secure QR is among the densest codes there are — up to 177 little squares a side — so each view is
+    given to ZXing first, then to OpenCV's reader, which now and then reads one that ZXing missed."""
     detector = cv2.QRCodeDetectorAruco()
     for view in _views(image):
+        if (text := _zxing(view)) is not None:
+            return text
         try:
             text, _, _ = detector.detectAndDecode(view)
         except cv2.error:
             continue
-        if text.isascii() and text.isdigit() and len(text) > SIGNATURE_BYTES:
+        if _secure_qr_text(text):
             return str(text)
     return None
 
