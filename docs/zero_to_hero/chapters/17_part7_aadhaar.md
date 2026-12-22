@@ -435,3 +435,33 @@ The band where a normal phone photo lands is exactly where OpenCV's reader start
 
 !!! honest "Honest limitation"
     The measurements use **made-up codes** in **simulated** photos, because the project has no real Aadhaar to test with and must not collect one. They show the reader is now much less fussy; they can't prove that every real phone photo will be read. Nor does this touch §7.9's warning: a teenager's Aadhaar photo may be years old, and the face matcher may still say "not the same person". If that happens, the yellow note says so in plain words ("face_mismatch"), and the right response is to measure it, not to lower the pass mark.
+
+## 7.17 The screenshot that settled it (22 Dec)
+
+The fix of §7.16 was a strong guess, not a proof. The proof came two weeks later, from the first teenager to try it: the owner's sister. The face check rightly couldn't decide on her and sent her to the stronger check; she chose **this computer's camera** and held her Aadhaar up to it. The page came back with the yellow note *"We couldn't find an Aadhaar QR code in that picture, or a passport's lines of <<<"*. (The live site still ran the code from before §7.16.)
+
+That one screenshot ruled out the selfie, the face match and the signature: the check had stopped at **finding the code**. And reading the camera's screen the way she saw it showed why. The Aadhaar camera was the **passport** camera: a wide frame with a dashed box at the bottom "for the lines of <<<", and the words *hold your passport's photo page inside the frame*. So she held the whole card inside a frame sized for a passport — far from the lens, where a code of 165 × 165 little squares, 2.5 cm wide, covers perhaps 250 pixels. Two pixels a square is below what any reader can read (§7.16's table).
+
+### What a laptop camera can and can't do
+
+Some arithmetic, because it decides what to tell people. A laptop camera sees roughly 70° across. For the code to fill most of a 720-pixel-high picture, at three pixels a square, it must be about 7 cm from the lens — and most laptop cameras have **fixed focus**, sharp from about 30 cm. Held close enough to be big, the code is blurred; held far enough to be sharp, it is too small. Sometimes a good camera, a large code (an e-Aadhaar zoomed up on a phone's screen) and patience land in between; often they don't. Honest advice, then, is part of the fix: after 20 seconds without success, the page now says that a screenshot of the e-Aadhaar, or a photo taken with a phone, works better.
+
+### Four changes
+
+1. **The right guide and the right words.** For Aadhaar, the camera shows a **square** to fill with the QR code (`squareShare`: 80 % of the picture's shorter side), and says so; the passport keeps its own frame. New words in all ten languages, machine-drafted like the rest (§7.15).
+2. **The page looks for the code itself.** ZXing — the reader the server now tries first — also runs **in the browser**, as WebAssembly (`zxing-wasm`, served from this site, never a CDN). While the camera runs, the square is searched about three times a second; the moment the code is readable, that very picture is taken as the photo, and the page says *Found the QR code*. A chosen file is searched too, before it is sent. No code found: the picture isn't sent, no try is used, and the person is told at once — with a button to send it anyway, for someone using a passport. Only "found" or "not found" ever leaves the search; the code's text (a name, an address) is dropped on the spot, and the server still reads the code for itself.
+3. **A reload no longer ends the check.** A phone short of memory may reload a page while its camera app is open. The page had removed its secret from the address (rightly: §5.6), so the reloaded page said *This link doesn't work* — and the person, sent back to the website, came round the whole check to the same camera and the same reload. Now the secret is also kept in **session storage**, a store that belongs to this one tab and is emptied when the tab closes; a reload finds it and resumes. It is forgotten when the check is left.
+4. **Phones may choose a screenshot.** The file input asked phones for their camera app only (`capture`), so on Android the best picture of all — a screenshot of the e-Aadhaar — couldn't be chosen. For Aadhaar it now offers the whole choice, and the page's own camera is offered on phones too, which never leaves the page.
+
+The search, as it is in the browser:
+
+!walk apps/web/lib/qr-scan.ts
+
+And its test:
+
+!walk apps/web/lib/qr-scan.test.ts
+
+Each change has a test: the square's size and the ten-digit rule in unit tests; in the browser test, a made-up Aadhaar code found by the page and sent on, a passport warned about and sent anyway, the Aadhaar camera's words, and a reload that comes back to the same check. One check ran by hand, because it needs a camera that films a code: a simulated camera showing a dense code at three pixels a square. The page found it and took the photo by itself in under four seconds.
+
+!!! honest "Honest limitation"
+    The live search makes a laptop camera *usable* for the QR code, not *good* at it: the physics above still apply, which is why the page says so after 20 seconds. And every test here uses made-up codes. The real test is the same as in §7.16 — the owner's sister, with her own Aadhaar, on the deployed site.

@@ -1,5 +1,5 @@
 ---
-fingerprint: a18b6a281ba47466
+fingerprint: 504822800a2ff65c
 ---
 A small build step that puts MediaPipe's files where the browser can load them. It runs before the verify page's development server starts and before every production build (`package.json`).
 
@@ -42,3 +42,6 @@ If it does, copy it in.
 
 @@ 27-32
 If not — `fetch_models.py` hasn't been run yet — say so, with the command to fix it, and carry on: the verify page still works, only without live guidance. A warning rather than an error, so that a fresh checkout can still start the page.
+
+@@ 34-37
+**ZXing's WebAssembly** (22 Dec, book §7.16): the QR reader the verify page uses to find an Aadhaar QR code itself (`lib/qr-scan.ts`). The `reader` build only — it can read codes but not draw them, which is all the page needs, at about 1 MB. Copied into `public/zxing/`, so the browser loads it from this site and not from a CDN.

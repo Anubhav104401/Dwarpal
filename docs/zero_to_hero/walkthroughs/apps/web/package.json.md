@@ -1,5 +1,5 @@
 ---
-fingerprint: 7f6f9b230521f7a9
+fingerprint: 7ecc5c2ff9b76391
 ---
 The package description of **`@dwarpal/web`** — the **hosted verify page**: the website a person is sent to by a shop, where they take the age check with their camera. It is built with **Next.js** (§4.17), the React framework chosen in ADR-0012.
 
@@ -35,7 +35,7 @@ The scripts:
 @@ 13
 The end of the scripts.
 
-@@ 14-25
+@@ 14-26
 What the page needs to run, each pinned exactly:
 
 - `geist` — the **Geist** typeface, as font files inside the package (its licence, the SIL Open Font License, allows exactly this). The page serves the fonts itself, so a visitor's browser never contacts a font service;
@@ -53,8 +53,10 @@ Added with decision D16: `@dwarpal/js`, this repository's own browser SDK (`work
 
 Added with decision D2b (2 Nov): `@fontsource-variable/noto-sans-devanagari` 5.3.0 — the **Noto Sans Devanagari** typeface (SIL Open Font Licence) as files this site serves itself, for the Hindi pages' letters, which Geist lacks (`app/layout.tsx`).
 
-@@ 26-36
+Added on 22 Dec (book §7.16): `zxing-wasm` 3.1.9 (MIT) — **ZXing**, the barcode reader inside most phones' scanning apps, compiled to WebAssembly: the same engine the inference service now reads Aadhaar QR codes with (`zxing-cpp`). The verify page uses it to find the code in a picture before sending it. It was 11 days old when chosen.
+
+@@ 27-37
 What's needed only to develop and build it: the shared TypeScript settings; **Tailwind CSS** and its PostCSS plugin (§4.18); type descriptions of Node.js, `qrcode`, React and React DOM; the TypeScript compiler; and Vitest.
 
-@@ 37
+@@ 38
 The closing brace.

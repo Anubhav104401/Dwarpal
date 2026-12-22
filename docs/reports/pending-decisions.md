@@ -4,6 +4,21 @@ Work that needs your answer — a download, a design choice, an account, or some
 
 **Started:** 26 Oct 2026, overnight run. **Phase 4 is complete** (commits `450bfba`, `7d730ee`, `95f3e91`).
 
+## 22 Dec — the Aadhaar camera, confirmed and fixed
+
+**What the screenshot showed.** Your sister's try (laptop camera) ended with "We couldn't find an Aadhaar QR code in
+that picture": the check stopped at finding the code. The Aadhaar camera showed the passport's frame and words, so the
+card was held far away, where the code was too small to read. Book §7.17.
+
+**Done** (with the 9 Dec reader fix, on branch `fix/aadhaar-qr-reader`): a square guide and Aadhaar words for the
+camera; the page searches for the code itself (**`zxing-wasm` 3.1.9**, MIT, served from this site: D53) and takes the
+photo the moment it is readable; a chosen picture without a code isn't sent and uses no try; a page reloaded by a phone
+resumes the same check; phones may pick an e-Aadhaar screenshot. 26 new texts, machine-drafted in nine languages (D36).
+
+**Only you can do these:** merge the pull request, deploy (Actions → deploy → Run workflow, approve), then have your
+sister try again. A screenshot of her e-Aadhaar's QR code is the surest way; the laptop camera now works when the code
+is held steady and close, but many laptop cameras can't focus that close.
+
 ## 9 Dec — the Aadhaar check kept sending people back to the Aadhaar screen
 
 **What happened.** On the live site, a real Aadhaar QR photo (chosen or taken with the camera) was checked, and the

@@ -22,6 +22,7 @@ test-results/
 playwright-report/
 e2e/.cache/
 apps/web/public/mediapipe/
+apps/web/public/zxing/
 
 # Machine-learning data and weights (fetched by scripts, never committed)
 .datasets/

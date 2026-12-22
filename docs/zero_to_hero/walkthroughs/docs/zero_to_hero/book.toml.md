@@ -1,5 +1,5 @@
 ---
-fingerprint: 40213b32deedfd80
+fingerprint: 583ad550d6e1db72
 ---
 `book.toml` holds the book's **settings**. Keeping settings in a separate file, rather than inside `build.py`, means you can add a chapter or change the title **without touching any program code**. "Separate the *what* from the *how*" is one of the oldest good habits in software.
 
@@ -79,6 +79,7 @@ Markdown (`.md`) is deliberately not included: it is prose, not code.
 `apps/web/public/mediapipe/**` (added in Phase 3) — MediaPipe's WebAssembly loaders, copied in before each build: tens of thousands of lines of someone else's generated code.
 
 `docs/api/openapi.json` (Phase 4) — the API's published OpenAPI document: almost 5,000 lines that `cli openapi` writes from the code itself. The code that produces it is explained line by line instead (`http/problems.py`, `cli.py`), and a test fails if the file and the code ever disagree.
+- `apps/web/public/zxing/**`: the ZXing reader's WebAssembly, copied there from `node_modules` by `scripts/mediapipe.mjs` (§7.17) — like MediaPipe's files, built by others, not written here.
 
 @@ 37-41
 `prune = [ … ]` lists **folder names the scanner never enters**, because they hold things we didn't write:

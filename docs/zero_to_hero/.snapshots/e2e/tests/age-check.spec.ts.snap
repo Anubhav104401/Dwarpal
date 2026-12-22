@@ -10,6 +10,7 @@ const VERIFY = "http://localhost:3000";
 const API = "http://127.0.0.1:8000";
 const INFERENCE = "http://127.0.0.1:8001";
 const SPECIMEN = fileURLToPath(new URL("../.cache/specimen-passport.jpg", import.meta.url));
+const AADHAAR_SPECIMEN = fileURLToPath(new URL("../.cache/specimen-aadhaar-qr.png", import.meta.url));
 
 /** What the inference service says, right now, about the specimen passport with its own face as the selfie: whether
  * it answers, how fast, and whether the OCR read the zone. "The checker is busy" can mean any of these. */
@@ -191,8 +192,12 @@ test("a person the face check can't decide is offered Aadhaar first in a test ch
   await page.screenshot({ path: info.outputPath("1-document.png"), animations: "disabled" });
   // For Aadhaar the file chooser comes first — a webcam rarely shows its QR code sharply — and the webcam stays below.
   // A passport's picture goes through the same chooser: the document check reads whichever it finds.
-  await expect(page.getByRole("button", { name: "Use this computer's camera" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hold the QR code up to the camera" })).toBeVisible();
   await page.getByLabel("Take or choose a picture of the QR code").setInputFiles(SPECIMEN);
+  // The page looked for an Aadhaar QR code before sending, found none (it is a passport), and said so without using a
+  // try (§7.16); the person says it is a passport, and it goes on.
+  await expect(page.getByText("We couldn't find the QR code in that picture")).toBeVisible();
+  await page.getByRole("button", { name: "It's a passport or ID card: use this picture" }).click();
 
   // Then a selfie, with the same challenge as a face check: the fake camera plays the passport's face.
   await expect(page.getByText("Now a short selfie")).toBeVisible();
@@ -240,25 +245,28 @@ test("on a computer, the document is photographed with the webcam, looked at, th
   const { id, secret } = await steppedUp(request);
   await page.goto(`${VERIFY}/v/${id}#cs=${secret}`);
   await page.getByRole("button", { name: "Use my Aadhaar" }).click();
-  await page.getByRole("button", { name: "Use this computer's camera" }).click();
+  await page.getByRole("button", { name: "Hold the QR code up to the camera" }).click();
 
   // The camera's picture with the guide, and what to do, said first.
   const take = page.getByRole("button", { name: "Take the photo" });
   await expect(take).toBeEnabled({ timeout: 15_000 });
-  await expect(page.getByText("inside the frame")).toBeVisible();
+  await expect(page.getByText("fills the dashed square")).toBeVisible();
   expect(await violations(page)).toEqual([]);
   await page.screenshot({ path: info.outputPath("1-document-camera.png"), animations: "disabled" });
 
   // A photo is shown before it is used; taking it again goes back to the camera.
   await take.click();
   await expect(page.getByRole("img", { name: "The photo of your document" })).toBeVisible();
-  await expect(page.getByText("Can you read the lines at the bottom?")).toBeVisible();
+  await expect(page.getByText("Is the QR code sharp")).toBeVisible();
   await page.getByRole("button", { name: "Take it again" }).click();
   await expect(take).toBeEnabled({ timeout: 15_000 });
   await take.click();
   await page.getByRole("button", { name: "Use this photo" }).click();
 
-  // The photo goes on to the selfie, as a chosen file would.
+  // The photo goes through the same search for the QR code as a chosen file would (§7.16): the fake camera shows a
+  // face, not a code, so the page says so and keeps the try. Said to be a passport, it goes on to the selfie.
+  await expect(page.getByText("We couldn't find the QR code in that picture")).toBeVisible();
+  await page.getByRole("button", { name: "It's a passport or ID card: use this picture" }).click();
   await expect(page.getByText("Now a short selfie")).toBeVisible();
 });
 
@@ -266,10 +274,41 @@ test("the document camera can be left for the file chooser (D43)", async ({ page
   const { id, secret } = await steppedUp(request);
   await page.goto(`${VERIFY}/v/${id}#cs=${secret}`);
   await page.getByRole("button", { name: "Use my Aadhaar" }).click();
-  await page.getByRole("button", { name: "Use this computer's camera" }).click();
+  await page.getByRole("button", { name: "Hold the QR code up to the camera" }).click();
   await page.getByRole("button", { name: "Choose a file instead" }).click();
   await expect(page.getByLabel("Take or choose a picture of the QR code")).toBeAttached();
-  await expect(page.getByRole("button", { name: "Use this computer's camera" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hold the QR code up to the camera" })).toBeVisible();
+});
+
+test("a picture with an Aadhaar QR code in it is found by the page itself, and goes on to the selfie (§7.16)", async ({
+  page,
+  request,
+}) => {
+  const { id, secret } = await steppedUp(request);
+  await page.goto(`${VERIFY}/v/${id}#cs=${secret}`);
+  await page.getByRole("button", { name: "Use my Aadhaar" }).click();
+  await page.getByLabel("Take or choose a picture of the QR code").setInputFiles(AADHAAR_SPECIMEN);
+  // ZXing, in the browser, read the code: nothing to warn about, straight on to the selfie.
+  await expect(page.getByText("Now a short selfie")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("We couldn't find the QR code in that picture")).toHaveCount(0);
+});
+
+test("a page reloaded during the Aadhaar check comes back to the same check, not a dead link (§7.16)", async ({
+  page,
+  request,
+}) => {
+  const { id, secret } = await steppedUp(request);
+  await page.goto(`${VERIFY}/v/${id}#cs=${secret}`);
+  await page.getByRole("button", { name: "Use my Aadhaar" }).click();
+  // The phone offers its whole choice for an Aadhaar picture (a screenshot of the e-Aadhaar is the best one), not only
+  // its camera app.
+  await expect(page.getByLabel("Take or choose a picture of the QR code")).not.toHaveAttribute("capture");
+  // What a phone does when it reloads the page to free memory while its camera app is open: the secret has already
+  // left the address bar, yet the same check comes back.
+  expect(page.url()).not.toContain("#cs=");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "We need a stronger check" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This link doesn't work" })).toHaveCount(0);
 });
 
 test("an Age Pass saved after one check answers the next check, with no camera", async ({

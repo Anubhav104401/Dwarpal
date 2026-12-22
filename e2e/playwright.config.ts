@@ -8,6 +8,7 @@ import { defineConfig, devices } from "@playwright/test";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const FAKE_CAMERA = fileURLToPath(new URL("./.cache/fake-camera.y4m", import.meta.url));
 const SPECIMEN = fileURLToPath(new URL("./.cache/specimen-passport.jpg", import.meta.url));
+const AADHAAR_SPECIMEN = fileURLToPath(new URL("./.cache/specimen-aadhaar-qr.png", import.meta.url));
 const UV = process.env.UV ?? "uv";
 const CI = process.env.CI !== undefined;
 
@@ -40,6 +41,24 @@ function prepare(): Record<string, string> {
       "dwarpal_vision.specimen",
       portrait,
       SPECIMEN,
+    ]);
+  }
+  // A made-up Aadhaar Secure QR (fictional fields, signed by nobody), as a picture: for the page's own search for the
+  // code before a picture is sent (book §7.16). UIDAI's keys never accept it, so it can only be found, never pass.
+  if (!existsSync(AADHAAR_SPECIMEN)) {
+    run(UV, [
+      "run",
+      "--package",
+      "dwarpal-vision",
+      "python",
+      "-c",
+      [
+        "import sys",
+        "from dwarpal_vision.aadhaar import pack, specimen_data, specimen_png",
+        "text = pack(specimen_data('01-01-2010', b'', lambda signed: bytes(256)))",
+        "open(sys.argv[1], 'wb').write(specimen_png(text, module=4))",
+      ].join("; "),
+      AADHAAR_SPECIMEN,
     ]);
   }
   // The tests themselves create sessions through the API (the document check): they inherit this process's

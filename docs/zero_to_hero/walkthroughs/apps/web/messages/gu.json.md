@@ -1,5 +1,5 @@
 ---
-fingerprint: e7553ede6e625fbc
+fingerprint: e7acdaa4a8e2c7a7
 ---
 The public pages' words in **Gujarati** (ગુજરાતી), one of the eight languages added on 14 Nov 2026 (§7.15), with exactly the keys of the English file, line for line — a test (`i18n/messages.test.ts`) checks that no text is missing or empty and that every placeholder and tag survived translation. Gujarati is written in the Gujarati script, and is spoken by about 55 million, mostly in Gujarat. Its letters come from the device's own fonts: Geist has none of them, and Windows, Android and iOS all ship a font for this script (`globals.css`).
 
@@ -61,23 +61,23 @@ The end of `Home`.
 @@ 186-204
 The four endings, each a title and a body; `{project}` and `{age}` are filled in. The step-up has a second body, `bodyAadhaar`, which a test session shows: confirm your age with your Aadhaar instead (§7.14).
 
-@@ 205-235
-The step-up's choices — `useDocument` for a live check, `useAadhaar` for a test one — and the leaving buttons; then the passport check: its title, three steps, photo button, and the selfie's line. Then, since 14 Nov, the same for **Aadhaar**, which a test check asks for first (§7.14): its title, three steps (the QR code's picture; the selfie; what is checked, read and never kept), `aadhaarChoice` — that Aadhaar is a choice and a passport works just as well, the **notice** the law expects before Aadhaar is used (§7.10) — the picture button and the selfie's line. Since Phase 9, the **Age Pass**'s words: the offer before the camera (its title, what the pass shows and the button), the notice when a pass is refused, and after a passed check the offer to save passes, the button while saving, the confirmation with how many and until when, and the failure. Since 9 Nov (decision D43), on a computer: the button for its webcam, and the file chooser's words beside it.
+@@ 205-237
+The step-up's choices — `useDocument` for a live check, `useAadhaar` for a test one — and the leaving buttons; then the passport check: its title, three steps, photo button, and the selfie's line. Then, since 14 Nov, the same for **Aadhaar**, which a test check asks for first (§7.14): its title, three steps (the QR code's picture; the selfie; what is checked, read and never kept), `aadhaarChoice` — that Aadhaar is a choice and a passport works just as well, the **notice** the law expects before Aadhaar is used (§7.10) — the picture button and the selfie's line. Since Phase 9, the **Age Pass**'s words: the offer before the camera (its title, what the pass shows and the button), the notice when a pass is refused, and after a passed check the offer to save passes, the button while saving, the confirmation with how many and until when, and the failure. Since 9 Nov (decision D43), on a computer: the button for its webcam, and the file chooser's words beside it. Since 22 Dec (§7.16), `aadhaarCameraButton`: for Aadhaar, on a phone too, the button that holds the QR code up to the camera in the page; and `useAnyway`, which sends a picture the page found no QR code in, for someone using a passport or ID card instead.
 
-@@ 236-248
+@@ 238-250
 **`Camera`** — the camera screen: the landmarker's guidance, the starting message, the progress and colour messages, and the button.
 
-@@ 267-294
-**`Tips`** — one tip per reason code the API can give (`advice.ts` chooses), plus the general one (`default`) and the unusable-file tip of the document check. Since 9 Nov also a camera that couldn't be opened for the document. Since Part 7, three for an Aadhaar Secure QR: unreadable, not signed by UIDAI, and not accepted in a live check; and since 14 Nov `aadhaar_or_mrz_not_found`, which a test check shows instead of the passport-only tip when neither an Aadhaar code nor a passport's lines were found.
+@@ 274-302
+**`Tips`** — one tip per reason code the API can give (`advice.ts` chooses), plus the general one (`default`) and the unusable-file tip of the document check. Since 9 Nov also a camera that couldn't be opened for the document. Since Part 7, three for an Aadhaar Secure QR: unreadable, not signed by UIDAI, and not accepted in a live check; and since 14 Nov `aadhaar_or_mrz_not_found`, which a test check shows instead of the passport-only tip when neither an Aadhaar code nor a passport's lines were found. Since 22 Dec (§7.16), `aadhaar_qr_not_seen`: the page's own search found no QR code in the picture, so it wasn't sent and no try was used.
 
-@@ 295-336
+@@ 303-344
 **`Problems`** — one message per problem that stops the check, each a title and a detail, plus the general one. Since 9 Nov also `rate_limited`: too many requests from one network, so wait a minute and reload.
 
-@@ 337
+@@ 345
 The end of the file.
 
-@@ 249-254
+@@ 251-256
 The three pose instructions, by the pose's code.
 
-@@ 255-266
-**`DocumentCamera`** (decision D43, 9 Nov) — the document camera's words: starting; the picture's name for screen readers; where to hold the document; that the picture isn't mirrored; the button that takes the photo; the question to ask of it; its description; and the buttons to use it, take it again, or choose a file instead.
+@@ 257-273
+**`DocumentCamera`** (decision D43, 9 Nov) — the document camera's words: starting; the picture's name for screen readers; where to hold the document, and since 22 Dec where to hold an Aadhaar QR code instead (`hintAadhaar`, §7.16); that the picture isn't mirrored; the button that takes the photo; the question to ask of it (for Aadhaar, `checkAadhaar`: is the code sharp?); then, for Aadhaar, the search's words — `scanning` while it looks, `scanSlow` after 20 seconds (a laptop camera often can't focus that close; a screenshot or a phone photo works better), and `found` when the code was read and the photo taken by itself; its description; and the buttons to use it, take it again, or choose a file instead.

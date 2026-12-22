@@ -1,10 +1,10 @@
 ---
-fingerprint: ddbc58505aaaeae8
+fingerprint: 4f9eb8782b824804
 ---
 **Tests for the document camera's guide** (decision D43, 9 Nov 2026).
 
 @@ 1-3
-Vitest, and what is tested: the guide's shape and `guideShare`.
+Vitest, and what is tested: the guide's shape, `guideShare`, and the Aadhaar square, `squareShare`.
 
 @@ 5
 **Tests for `guideShare`.**
@@ -20,3 +20,6 @@ An older 4:3 webcam picture, and a phone's upright one…
 
 @@ 22-23
 End of the tests.
+
+@@ 24-37
+**Tests for `squareShare`** (22 Dec, §7.16), the Aadhaar square, on a wide webcam picture and an upright phone one: the square has as many pixels across as down, and spans 80 % of the shorter side — so of the two shares, the larger is 0.8.

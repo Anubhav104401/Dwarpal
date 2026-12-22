@@ -30,3 +30,8 @@ if (present) {
       " the verify page will work without live guidance.",
   );
 }
+
+// ZXing's QR reader as WebAssembly (book §7.16), for finding an Aadhaar QR code before a picture is sent.
+const zxing = new URL("../node_modules/zxing-wasm/dist/reader/zxing_reader.wasm", import.meta.url);
+await mkdir(new URL("../public/zxing/", import.meta.url), { recursive: true });
+await copyFile(zxing, new URL("../public/zxing/zxing_reader.wasm", import.meta.url));

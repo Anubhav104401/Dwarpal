@@ -231,7 +231,9 @@
     "agePassSaved": "Saved in this browser: {count} uses, until {date}.",
     "agePassSaveFailed": "The Age Pass couldn't be saved. You can still continue.",
     "documentCameraButton": "Use this computer's camera",
-    "documentFileButton": "Choose a photo file instead"
+    "documentFileButton": "Choose a photo file instead",
+    "aadhaarCameraButton": "Hold the QR code up to the camera",
+    "useAnyway": "It's a passport or ID card: use this picture"
   },
   "Camera": {
     "noFace": "We can't see your face yet. Look at the camera.",
@@ -256,9 +258,14 @@
     "starting": "Starting the camera…",
     "preview": "What the camera sees",
     "hint": "Hold your passport's photo page, or your ID card, inside the frame, with the lines of '<<<' in the dashed box. Keep it still and avoid glare.",
+    "hintAadhaar": "Hold the large QR code on your Aadhaar close to the camera, so it fills the dashed square. Keep it flat and still, and avoid glare.",
     "notMirrored": "The picture isn't mirrored, so the writing reads the right way round.",
     "take": "Take the photo",
     "check": "Can you read the lines at the bottom? If not, take it again.",
+    "checkAadhaar": "Is the QR code sharp, every little square clear? If not, take it again.",
+    "scanning": "Looking for the QR code…",
+    "scanSlow": "Still looking. A laptop's camera often can't focus this close: a screenshot of your e-Aadhaar, or a photo taken with your phone, works better.",
+    "found": "Found the QR code. Use this photo?",
     "photoAlt": "The photo of your document",
     "use": "Use this photo",
     "retake": "Take it again",
@@ -289,6 +296,7 @@
     "aadhaar_qr_unreadable": "We found a QR code but couldn't read it as an Aadhaar Secure QR. Use the large code, sharp and flat, filling the picture.",
     "aadhaar_signature_invalid": "This QR code isn't signed by UIDAI, so it can't be used. Use the code from your own Aadhaar letter, card or e-Aadhaar.",
     "aadhaar_test_only": "Aadhaar QR codes are accepted in test checks only. Please use a passport or ID card.",
+    "aadhaar_qr_not_seen": "We couldn't find the QR code in that picture, so it wasn't sent and no try was used. Use a sharper picture in which the code fills the frame: a screenshot of your e-Aadhaar works best.",
     "document_unusable": "That file couldn't be used. Take a photo instead.",
     "camera_unavailable": "The camera couldn't be opened. Choose a photo of your document instead."
   },

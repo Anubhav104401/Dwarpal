@@ -17,9 +17,10 @@ import {
   usable,
 } from "@/lib/age-pass";
 import type { Challenge } from "@/lib/challenge";
-import { canFilmDocument } from "@/lib/document-camera";
+import { canFilm, canFilmDocument } from "@/lib/document-camera";
 import { DocumentPhotoError, prepareDocument } from "@/lib/document-photo";
 import { type CapturedAttempt, FlowClient, FlowError, type FlowSession } from "@/lib/flow-api";
+import { findSecureQr } from "@/lib/qr-scan";
 
 import { CameraView } from "./camera-view";
 import { DocumentCamera } from "./document-camera";
@@ -33,7 +34,8 @@ type Stage =
   // Tips and problems are keys of their words (`Tips`, `Problems` in `messages/`), put into words when shown.
   | { kind: "camera"; session: FlowSession; tip: string | null }
   | { kind: "checking"; session: FlowSession }
-  | { kind: "document"; session: FlowSession; tip: string | null }
+  // `unread`: a picture in which no Aadhaar QR code was found, kept so it can still be sent if it is a passport (§7.16).
+  | { kind: "document"; session: FlowSession; tip: string | null; unread?: Blob }
   // A computer's webcam, photographing the document inside a guide (D43).
   | { kind: "documentCamera"; session: FlowSession }
   | { kind: "selfie"; session: FlowSession; document: Blob }
@@ -42,13 +44,40 @@ type Stage =
   | { kind: "finished"; session: FlowSession; ending: Ending; earned?: boolean }
   | { kind: "problem"; problem: string; requestId: string | null };
 
-/** Read the one-time secret from the link's #fragment, then remove it from the address bar and the history. */
-function takeSecretFromLink(): string | null {
+/** Where this tab keeps a session's secret while its check is under way (book §7.16). */
+function secretKey(sessionId: string): string {
+  return `dwarpal:cs:${sessionId}`;
+}
+
+/** Read the one-time secret from the link's #fragment, then remove it from the address bar and the history. It is
+ * kept in this tab's session storage until the check is left: a phone that reloads the page while its camera app is
+ * open (to free memory) then comes back to the same check, instead of to "This link doesn't work" — which sent people
+ * round the whole check again, to the same camera, the same reload, for ever. Session storage is this tab's alone,
+ * and is gone when the tab closes. */
+function takeSecretFromLink(sessionId: string): string | null {
   const secret = new URLSearchParams(window.location.hash.slice(1)).get("cs");
-  if (secret !== null) {
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  try {
+    if (secret === null) {
+      return window.sessionStorage.getItem(secretKey(sessionId));
+    }
+    window.sessionStorage.setItem(secretKey(sessionId), secret);
+  } catch {
+    // No storage here (a private window, or storage blocked in a frame): the link's secret alone, as before.
+  } finally {
+    if (secret !== null) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
   }
   return secret;
+}
+
+/** Forget a session's kept secret: the check is over, and its page is being left. */
+function forgetSecret(sessionId: string) {
+  try {
+    window.sessionStorage.removeItem(secretKey(sessionId));
+  } catch {
+    // Nothing was kept.
+  }
 }
 
 /** The website whose frame this page is in, if it is in one and that website is the session's own (decision D16):
@@ -132,8 +161,10 @@ export function VerifyFlow({ sessionId, apiUrl }: { sessionId: string; apiUrl: s
   const [leaving, setLeaving] = useState(false);
   const [framedBy, setFramedBy] = useState<string | null>(null);
   const [documentTries, setDocumentTries] = useState(DOCUMENT_TRIES);
-  // Whether the document can be photographed with this computer's webcam: known only in the browser.
+  // Whether the document can be photographed with this computer's webcam, and whether this browser can film at all
+  // (a phone too): known only in the browser.
   const [computer, setComputer] = useState(false);
+  const [camera, setCamera] = useState(false);
   const [pass, setPass] = useState<Usable | null>(null);
   const [saving, setSaving] = useState<Saving>({ state: "idle" });
   const t = useTranslations("Verify");
@@ -145,7 +176,7 @@ export function VerifyFlow({ sessionId, apiUrl }: { sessionId: string; apiUrl: s
 
   useEffect(() => {
     let active = true;
-    secret.current ??= takeSecretFromLink();
+    secret.current ??= takeSecretFromLink(sessionId);
     if (secret.current === null) {
       setStage({ kind: "problem", problem: problemFor("invalid_client_secret"), requestId: null });
       return;
@@ -238,7 +269,10 @@ export function VerifyFlow({ sessionId, apiUrl }: { sessionId: string; apiUrl: s
     }
   }, []);
 
-  useEffect(() => setComputer(canFilmDocument()), []);
+  useEffect(() => {
+    setComputer(canFilmDocument());
+    setCamera(canFilm());
+  }, []);
 
   /** The document check: the chosen or taken photo, prepared for sending (scaled, re-encoded, under the size
    * limit). */
@@ -247,7 +281,14 @@ export function VerifyFlow({ sessionId, apiUrl }: { sessionId: string; apiUrl: s
       return;
     }
     try {
-      setStage({ kind: "selfie", session, document: await prepareDocument(file) });
+      const document = await prepareDocument(file);
+      // A test check asks for an Aadhaar QR code: look for it here first. Without one, the picture isn't sent — sending
+      // it would only cost a try and a selfie to learn the same thing (§7.16) — unless the person says it's a passport.
+      if (!session.livemode && (await findSecureQr(document)) === "missing") {
+        setStage({ kind: "document", session, tip: "aadhaar_qr_not_seen", unread: document });
+        return;
+      }
+      setStage({ kind: "selfie", session, document });
     } catch (error) {
       const tip = error instanceof DocumentPhotoError ? "document_unusable" : null;
       setStage({ kind: "document", session, tip });
@@ -339,6 +380,7 @@ export function VerifyFlow({ sessionId, apiUrl }: { sessionId: string; apiUrl: s
     setLeaving(true);
     try {
       const destination = await client.finish();
+      forgetSecret(sessionId);
       if (destination !== null && framedBy !== null) {
         // In a frame, the website moves its whole page to the return address (the SDK checks it is its own).
         tellWebsite({ source: MESSAGE_SOURCE, type: "finished", sessionId, redirectUrl: destination });
@@ -483,6 +525,9 @@ export function VerifyFlow({ sessionId, apiUrl }: { sessionId: string; apiUrl: s
 
   if (stage.kind === "document") {
     const cameraFirst = computer && !aadhaar;
+    // An Aadhaar QR code can be held up to the camera on a phone too: the page then never leaves for the phone's camera
+    // app, which may reload it (book §7.16). A passport's small print keeps the camera app on phones (D43).
+    const cameraBelow = aadhaar ? camera : computer && !cameraFirst;
     return (
       <Shell label={label}>
         <section className={card}>
@@ -497,6 +542,15 @@ export function VerifyFlow({ sessionId, apiUrl }: { sessionId: string; apiUrl: s
               {/* Nothing readable in the picture: a test session asked for a QR code first, so its tip names both. */}
               {tips(aadhaar && stage.tip === "mrz_not_found" ? "aadhaar_or_mrz_not_found" : stage.tip)}
             </p>
+          )}
+          {stage.unread === undefined ? null : (
+            <button
+              type="button"
+              className={`${quietButton} mt-3`}
+              onClick={() => stage.unread && setStage({ kind: "selfie", session, document: stage.unread })}
+            >
+              {t("useAnyway")}
+            </button>
           )}
           <ol className="mt-6 space-y-3">
             {(aadhaar ? AADHAAR_STEPS : DOCUMENT_STEPS).map((step, index) => (
@@ -532,21 +586,24 @@ export function VerifyFlow({ sessionId, apiUrl }: { sessionId: string; apiUrl: s
             className={`${cameraFirst ? `${quietButton} mt-3` : `${accentButton} mt-8`} cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-500`}
           >
             {t(cameraFirst ? "documentFileButton" : aadhaar ? "aadhaarButton" : "documentButton")}
+            {/* `capture` sends a phone straight to its camera app, with no way to pick a picture already taken. For a
+                passport that is the point (D43); for Aadhaar the best picture is a screenshot of the e-Aadhaar's code
+                (§7.11), so the phone offers its whole choice: files, gallery or camera. */}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              capture="environment"
+              capture={aadhaar ? undefined : "environment"}
               className="sr-only"
               onChange={(event) => onDocumentChosen(session, event.target.files?.[0])}
             />
           </label>
-          {computer && !cameraFirst ? (
+          {cameraBelow ? (
             <button
               type="button"
               className={`${quietButton} mt-3`}
               onClick={() => setStage({ kind: "documentCamera", session })}
             >
-              {t("documentCameraButton")}
+              {t(aadhaar ? "aadhaarCameraButton" : "documentCameraButton")}
             </button>
           ) : null}
           <p className="mt-4 text-center text-xs text-ink-600 dark:text-ink-400">{tries(documentTries)}</p>
@@ -567,6 +624,7 @@ export function VerifyFlow({ sessionId, apiUrl }: { sessionId: string; apiUrl: s
               onTaken={(photo) => onDocumentChosen(session, photo)}
               onChooseFile={() => setStage({ kind: "document", session, tip: null })}
               onUnavailable={onDocumentCameraUnavailable}
+              aadhaar={aadhaar}
             />
           </div>
           <p className="mt-4 text-center text-xs text-ink-600 dark:text-ink-400">{tries(documentTries)}</p>
